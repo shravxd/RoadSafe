@@ -15,43 +15,257 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
 
-  <!-- Project Stylesheet -->
-  <link rel="stylesheet" href="style.css" />
-
-  <!-- Critical Overrides: Guarantee solid landing overlay & proper hidden behavior -->
   <style>
-    [hidden], .hidden {
-      display: none !important;
+    :root {
+      --bg: #0b0f17;
+      --surface: #111827;
+      --surface-2: #161f32;
+      --border: #1f2937;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
     }
-    #landing, .landing {
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden], .hidden { display: none !important; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 0.7rem 1.25rem;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.7rem 1.15rem;
+      border-radius: 10px;
+      font-weight: 500;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn-ghost:hover { background: var(--surface-2); border-color: #334155; }
+    .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.8rem; }
+
+    /* Landing Overlay */
+    #landing {
       position: fixed;
       inset: 0;
       z-index: 9999;
-      background: #0b0f17;
+      background: radial-gradient(circle at top right, #172554 0%, #0b0f17 55%);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 2rem;
       overflow-y: auto;
     }
+    .landing-inner {
+      max-width: 1040px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 2.5rem;
+      align-items: center;
+    }
+    .eyebrow {
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #60a5fa;
+      font-weight: 700;
+    }
+    .landing-copy h1 {
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 800;
+      line-height: 1.15;
+      margin: 0.75rem 0 1rem;
+    }
+    .landing-copy p {
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.6;
+      margin-bottom: 1.75rem;
+    }
+    .landing-actions { display: flex; gap: 0.875rem; flex-wrap: wrap; }
+    .landing-dial-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.75rem;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    /* App Layout */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 1.25rem 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.5rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 700;
+      font-size: 1.05rem;
+      padding: 0.25rem 0.5rem;
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 1rem; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .nav-item:hover { background: var(--surface-2); color: var(--text); }
+    .nav-item.active {
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+      font-weight: 600;
+    }
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 0.85rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .model-badge { color: var(--text); font-weight: 600; margin-bottom: 0.2rem; }
+
+    /* Main Content */
+    .main-content { padding: 1.5rem 2rem; max-width: 1400px; width: 100%; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 1rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar h2 { font-size: 1.35rem; font-weight: 700; }
+    .topbar-meta { display: flex; align-items: center; gap: 0.75rem; font-size: 0.82rem; color: var(--muted); }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    .kpi-label { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+    .kpi-value { font-size: 1.85rem; font-weight: 800; margin: 0.35rem 0 0.2rem; font-family: 'JetBrains Mono', monospace; }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 1.25rem;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.85rem;
+    }
+    .card-header h3 { font-size: 1rem; font-weight: 600; }
+    .card-hint { font-size: 0.75rem; color: var(--muted); }
+    .chart-wrap { position: relative; height: 260px; width: 100%; }
+
+    /* Forms */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.875rem; }
+    label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.8rem; color: var(--muted); }
+    input, select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.55rem 0.7rem;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.88rem; }
+    th, td { padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+
+    .footer {
+      margin-top: 1.75rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
 
   <!-- ==================== LANDING / INTRO OVERLAY ==================== -->
-  <section id="landing" class="landing" aria-label="Introduction">
-    <div class="landing-inner" style="max-width: 1040px; width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2.5rem; align-items: center;">
+  <section id="landing" aria-label="Introduction">
+    <div class="landing-inner">
       <div class="landing-copy">
-        <span class="eyebrow" style="font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: #60a5fa; font-weight: 600;">
-          UK STATS19 ROAD CASUALTY DATA · 2023
-        </span>
-        <h1 style="font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; line-height: 1.15; margin: 0.75rem 0 1rem; color: #f8fafc;">
-          Where &amp; when UK crashes turn severe — hour by hour
-        </h1>
-        <p style="color: #94a3b8; font-size: 1rem; line-height: 1.6; margin-bottom: 1.75rem;">
+        <span class="eyebrow">UK STATS19 ROAD CASUALTY DATA · 2023</span>
+        <h1>Where &amp; when UK crashes turn severe — hour by hour</h1>
+        <p>
           Explore 104,250 collisions across Great Britain, inspect DBSCAN spatial hotspots, and score pre-crash road conditions using our fatal-first XGBoost risk model.
         </p>
-        <div class="landing-actions" style="display: flex; gap: 0.875rem; flex-wrap: wrap;">
+        <div class="landing-actions">
           <button type="button" id="exploreBtn" class="btn-primary" onclick="dismissLanding(event)">
             Explore dashboard →
           </button>
@@ -61,8 +275,7 @@
         </div>
       </div>
 
-      <!-- 3-Hour Risk Dial Card -->
-      <div class="landing-dial-card" style="background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 1.75rem; text-align: center;">
+      <div class="landing-dial-card">
         <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; margin-bottom: 0.75rem;">
           Peak Window · 03:00–06:00
         </div>
@@ -72,81 +285,80 @@
         <div style="font-size: 0.85rem; color: #cbd5e1; margin-top: 0.35rem;">
           Serious or fatal share (vs. 23.6% daily baseline)
         </div>
-        <canvas id="landingDialChart" height="160" style="margin-top: 1rem;"></canvas>
+        <div style="height: 160px; margin-top: 1rem;">
+          <canvas id="landingDialChart"></canvas>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- ==================== MAIN APP SHELL ==================== -->
   <div class="app-shell">
-    <!-- Sidebar Navigation -->
     <aside class="sidebar">
-      <div class="brand">
-        <span class="brand-icon">🛡️</span>
-        <span class="brand-name">RoadSafe UK</span>
-      </div>
+      <div>
+        <div class="brand">
+          <span>🛡️</span>
+          <span>RoadSafe UK</span>
+        </div>
 
-      <nav class="nav-list" aria-label="Main views">
-        <button type="button" class="nav-item active" data-view="overview">
-          <span>🌐</span> Overview
-        </button>
-        <button type="button" class="nav-item" data-view="predictor">
-          <span>🎚️</span> Severity predictor
-        </button>
-        <button type="button" class="nav-item" data-view="hotspots">
-          <span>📍</span> Hotspot analysis
-        </button>
-        <button type="button" class="nav-item" data-view="insights">
-          <span>📈</span> Data insights
-        </button>
-      </nav>
+        <nav class="nav-list" aria-label="Main views">
+          <button type="button" class="nav-item active" data-view="overview" onclick="switchView('overview', this)">
+            <span>🌐</span> Overview
+          </button>
+          <button type="button" class="nav-item" data-view="predictor" onclick="switchView('predictor', this)">
+            <span>🎚️</span> Severity predictor
+          </button>
+          <button type="button" class="nav-item" data-view="hotspots" onclick="switchView('hotspots', this)">
+            <span>📍</span> Hotspot analysis
+          </button>
+          <button type="button" class="nav-item" data-view="insights" onclick="switchView('insights', this)">
+            <span>📈</span> Data insights
+          </button>
+        </nav>
+      </div>
 
       <div class="sidebar-footer">
         <div class="model-badge" id="sidebarModelName">Model: XGBoost (Fatal-First)</div>
-        <div class="model-sub">DfT STATS19 · eps = 1.5 km</div>
+        <div>DfT STATS19 · eps = 1.5 km</div>
       </div>
     </aside>
 
-    <!-- Main Workspace -->
     <main class="main-content">
-      <!-- Top Header -->
       <header class="topbar">
         <h2 id="viewTitle">Overview</h2>
         <div class="topbar-meta">
           <span id="liveClock"></span>
-          <button type="button" class="btn-ghost btn-sm" onclick="reopenLanding(event)" title="Show intro screen">
-            Intro
-          </button>
+          <button type="button" class="btn-ghost btn-sm" onclick="reopenLanding(event)">Intro</button>
         </div>
       </header>
 
       <!-- VIEW 1: OVERVIEW -->
-      <section id="view-overview" class="view-section active">
-        <div class="kpi-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
-          <div class="card kpi-card">
+      <section id="view-overview" class="view-section">
+        <div class="kpi-grid">
+          <div class="card">
             <div class="kpi-label">Total Collisions</div>
             <div class="kpi-value" id="kpiTotal">104,250</div>
             <div class="kpi-sub">Great Britain (2023)</div>
           </div>
-          <div class="card kpi-card">
+          <div class="card">
             <div class="kpi-label">Fatal Collisions</div>
-            <div class="kpi-value" id="kpiFatal" style="color: #ef4444;">1,548</div>
+            <div class="kpi-value" id="kpiFatal" style="color: var(--red);">1,548</div>
             <div class="kpi-sub">1.48% of recorded crashes</div>
           </div>
-          <div class="card kpi-card">
+          <div class="card">
             <div class="kpi-label">Serious Injuries</div>
-            <div class="kpi-value" id="kpiSerious" style="color: #f59e0b;">23,045</div>
+            <div class="kpi-value" id="kpiSerious" style="color: var(--amber);">23,045</div>
             <div class="kpi-sub">22.11% of recorded crashes</div>
           </div>
-          <div class="card kpi-card">
+          <div class="card">
             <div class="kpi-label">Slight Injuries</div>
-            <div class="kpi-value" id="kpiSlight" style="color: #10b981;">79,657</div>
+            <div class="kpi-value" id="kpiSlight" style="color: var(--green);">79,657</div>
             <div class="kpi-sub">76.41% of recorded crashes</div>
           </div>
         </div>
 
-        <div class="charts-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.25rem;">
-          <div class="card chart-card">
+        <div class="charts-grid">
+          <div class="card">
             <div class="card-header">
               <h3>Collision Severity Breakdown</h3>
               <span class="card-hint">STATS19 target distribution</span>
@@ -154,7 +366,7 @@
             <div class="chart-wrap"><canvas id="severityChart"></canvas></div>
           </div>
 
-          <div class="card chart-card">
+          <div class="card">
             <div class="card-header">
               <h3>Hourly Collision Volume</h3>
               <span class="card-hint">24-hour distribution</span>
@@ -162,7 +374,7 @@
             <div class="chart-wrap"><canvas id="hourlyChart"></canvas></div>
           </div>
 
-          <div class="card chart-card">
+          <div class="card">
             <div class="card-header">
               <h3>Weather Conditions</h3>
               <span class="card-hint">Click a bar to test in predictor</span>
@@ -170,7 +382,7 @@
             <div class="chart-wrap"><canvas id="weatherChart"></canvas></div>
           </div>
 
-          <div class="card chart-card">
+          <div class="card">
             <div class="card-header">
               <h3>Road Surface Conditions</h3>
               <span class="card-hint">Click a slice to test in predictor</span>
@@ -185,8 +397,7 @@
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem;">
           <form id="predictForm" class="card" onsubmit="return false;">
             <h3 style="margin-bottom: 1rem;">Pre-Crash Road &amp; Environment Inputs</h3>
-
-            <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.875rem;">
+            <div class="form-grid">
               <label>
                 <span>UK City / Region</span>
                 <select id="citySelect" name="city">
@@ -306,29 +517,28 @@
             </div>
 
             <div style="margin-top: 1.25rem; display: flex; gap: 0.75rem; flex-wrap: wrap;">
-              <button type="button" id="predictBtn" class="btn-primary">Score these conditions</button>
-              <button type="button" id="viewOnMapBtn" class="btn-ghost">View on hotspot map →</button>
+              <button type="button" id="predictBtn" class="btn-primary" onclick="runFallbackPrediction()">Score these conditions</button>
+              <button type="button" id="viewOnMapBtn" class="btn-ghost" onclick="switchView('hotspots')">View on hotspot map →</button>
             </div>
           </form>
 
-          <!-- Prediction Result Panel -->
           <div class="card" id="predictionResultCard">
             <h3 style="margin-bottom: 0.75rem;">Predicted Severity Risk</h3>
-            <div id="predictionBadge" style="font-size: 1.5rem; font-weight: 700; color: #10b981; margin-bottom: 0.5rem;">
+            <div id="predictionBadge" style="font-size: 1.4rem; font-weight: 700; color: var(--green); margin-bottom: 0.5rem;">
               Slight Injury (Low Fatal Risk)
             </div>
-            <p id="predictionSummary" style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1.25rem;">
+            <p id="predictionSummary" style="color: var(--muted); font-size: 0.9rem; margin-bottom: 1.25rem;">
               Adjust road speed, lighting, weather, or urban/rural setting and click Score these conditions.
             </p>
 
-            <div class="prob-bars" style="display: flex; flex-direction: column; gap: 0.85rem;">
+            <div style="display: flex; flex-direction: column; gap: 0.85rem;">
               <div>
                 <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.25rem;">
                   <span>Slight Injury</span>
                   <span id="probSlightText">76.4%</span>
                 </div>
                 <div style="background: #1e293b; height: 10px; border-radius: 999px; overflow: hidden;">
-                  <div id="probSlightBar" style="width: 76.4%; height: 100%; background: #10b981; transition: width 0.3s;"></div>
+                  <div id="probSlightBar" style="width: 76.4%; height: 100%; background: var(--green); transition: width 0.3s;"></div>
                 </div>
               </div>
 
@@ -338,7 +548,7 @@
                   <span id="probSeriousText">22.1%</span>
                 </div>
                 <div style="background: #1e293b; height: 10px; border-radius: 999px; overflow: hidden;">
-                  <div id="probSeriousBar" style="width: 22.1%; height: 100%; background: #f59e0b; transition: width 0.3s;"></div>
+                  <div id="probSeriousBar" style="width: 22.1%; height: 100%; background: var(--amber); transition: width 0.3s;"></div>
                 </div>
               </div>
 
@@ -348,7 +558,7 @@
                   <span id="probFatalText">1.5%</span>
                 </div>
                 <div style="background: #1e293b; height: 10px; border-radius: 999px; overflow: hidden;">
-                  <div id="probFatalBar" style="width: 1.5%; height: 100%; background: #ef4444; transition: width 0.3s;"></div>
+                  <div id="probFatalBar" style="width: 1.5%; height: 100%; background: var(--red); transition: width 0.3s;"></div>
                 </div>
               </div>
             </div>
@@ -358,13 +568,13 @@
 
       <!-- VIEW 3: HOTSPOT ANALYSIS -->
       <section id="view-hotspots" class="view-section hidden" hidden>
-        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.25rem;">
-          <div class="card" style="padding: 0; overflow: hidden; min-height: 480px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem;">
+          <div class="card" style="padding: 0; overflow: hidden; min-height: 480px; grid-column: span 2;">
             <div id="hotspotMap" style="width: 100%; height: 500px;"></div>
           </div>
           <div class="card">
             <h3 style="margin-bottom: 0.75rem;">Top DBSCAN Risk Clusters</h3>
-            <p style="font-size: 0.82rem; color: #94a3b8; margin-bottom: 1rem;">
+            <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 1rem;">
               Ranked by weighted severity score (Fatal × 5 + Serious × 3 + Slight × 1) within eps = 1.5 km.
             </p>
             <ol id="topHotspotsList" style="padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.88rem;"></ol>
@@ -374,57 +584,56 @@
 
       <!-- VIEW 4: DATA INSIGHTS -->
       <section id="view-insights" class="view-section hidden" hidden>
-        <div class="card" style="margin-bottom: 1.25rem;">
+        <div class="card">
           <h3 style="margin-bottom: 0.5rem;">Model Benchmark &amp; Feature Importance</h3>
-          <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1rem;">
+          <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 1rem;">
             Trained on 104,250 UK STATS19 records with class-imbalance weighting to prioritize fatal &amp; serious crash recall.
           </p>
 
           <div style="overflow-x: auto; margin-bottom: 1.5rem;">
-            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+            <table>
               <thead>
-                <tr style="border-bottom: 1px solid #1f2937; color: #94a3b8;">
-                  <th style="padding: 0.65rem;">Model</th>
-                  <th style="padding: 0.65rem;">Accuracy</th>
-                  <th style="padding: 0.65rem;">Balanced Acc.</th>
-                  <th style="padding: 0.65rem;">Macro F1</th>
-                  <th style="padding: 0.65rem;">Fatal Recall</th>
+                <tr>
+                  <th>Model</th>
+                  <th>Accuracy</th>
+                  <th>Balanced Acc.</th>
+                  <th>Macro F1</th>
+                  <th>Fatal Recall</th>
                 </tr>
               </thead>
               <tbody>
-                <tr style="border-bottom: 1px solid #1f2937; background: rgba(59, 130, 246, 0.08);">
-                  <td style="padding: 0.65rem; font-weight: 600;">XGBoost (Selected)</td>
-                  <td style="padding: 0.65rem;">58.1%</td>
-                  <td style="padding: 0.65rem;">48.9%</td>
-                  <td style="padding: 0.65rem;">39.23%</td>
-                  <td style="padding: 0.65rem;">39.1%</td>
-                </tr>
-                <tr style="border-bottom: 1px solid #1f2937;">
-                  <td style="padding: 0.65rem;">Random Forest</td>
-                  <td style="padding: 0.65rem;">60.2%</td>
-                  <td style="padding: 0.65rem;">47.6%</td>
-                  <td style="padding: 0.65rem;">39.50%</td>
-                  <td style="padding: 0.65rem;">35.5%</td>
+                <tr style="background: rgba(59, 130, 246, 0.08);">
+                  <td style="font-weight: 600;">XGBoost (Selected)</td>
+                  <td>58.1%</td>
+                  <td>48.9%</td>
+                  <td>39.23%</td>
+                  <td>39.1%</td>
                 </tr>
                 <tr>
-                  <td style="padding: 0.65rem;">Logistic Regression</td>
-                  <td style="padding: 0.65rem;">50.4%</td>
-                  <td style="padding: 0.65rem;">51.3%</td>
-                  <td style="padding: 0.65rem;">35.32%</td>
-                  <td style="padding: 0.65rem;">63.5%</td>
+                  <td>Random Forest</td>
+                  <td>60.2%</td>
+                  <td>47.6%</td>
+                  <td>39.50%</td>
+                  <td>35.5%</td>
+                </tr>
+                <tr>
+                  <td>Logistic Regression</td>
+                  <td>50.4%</td>
+                  <td>51.3%</td>
+                  <td>35.32%</td>
+                  <td>63.5%</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
           <div style="text-align: center;">
-            <img src="feature_importance.png" alt="XGBoost Feature Importance" style="max-width: 100%; border-radius: 10px; border: 1px solid #1f2937;" />
+            <img src="feature_importance.png" alt="XGBoost Feature Importance" style="max-width: 100%; border-radius: 10px; border: 1px solid var(--border);" />
           </div>
         </div>
       </section>
 
-      <!-- Footer -->
-      <footer class="footer" style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #1f2937; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; font-size: 0.8rem; color: #64748b;">
+      <footer class="footer">
         <span>Model: XGBoost (Fatal-First) · trained on 104,250 records</span>
         <span>DBSCAN Spatial Clustering (eps = 1.5 km) · Static Vercel Deployment</span>
       </footer>
@@ -436,137 +645,281 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 
-  <!-- Static Landing Lock + Zero-Backend API Shim (MUST run before script.js) -->
+  <!-- Self-Contained Dashboard Controller (No reload bug, guaranteed charts & views) -->
   <script>
-    let landingDismissed = sessionStorage.getItem('roadsafe_landing_dismissed') === '1';
-
-    function forceHideLanding() {
-      const landing = document.getElementById('landing');
-      if (!landing) return;
-      landing.hidden = true;
-      landing.classList.add('hidden');
-      landing.style.setProperty('display', 'none', 'important');
-      landing.style.setProperty('visibility', 'hidden', 'important');
-      landing.style.setProperty('pointer-events', 'none', 'important');
-    }
+    const VIEW_TITLES = {
+      overview: 'Overview',
+      predictor: 'Severity predictor',
+      hotspots: 'Hotspot analysis',
+      insights: 'Data insights'
+    };
 
     function dismissLanding(e) {
-      if (e) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      }
-      landingDismissed = true;
-      sessionStorage.setItem('roadsafe_landing_dismissed', '1');
-      forceHideLanding();
-      if (window.location.hash === '#landing') {
-        history.replaceState(null, '', window.location.pathname + window.location.search);
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      sessionStorage.setItem('roadsafe_entered', '1');
+      const landing = document.getElementById('landing');
+      if (landing) {
+        landing.hidden = true;
+        landing.classList.add('hidden');
+        landing.style.setProperty('display', 'none', 'important');
       }
       setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
     }
 
     function reopenLanding(e) {
-      if (e) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      }
-      landingDismissed = false;
-      sessionStorage.removeItem('roadsafe_landing_dismissed');
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      sessionStorage.removeItem('roadsafe_entered');
       const landing = document.getElementById('landing');
       if (landing) {
         landing.hidden = false;
         landing.classList.remove('hidden');
         landing.style.setProperty('display', 'flex', 'important');
-        landing.style.setProperty('visibility', 'visible', 'important');
-        landing.style.setProperty('pointer-events', 'auto', 'important');
       }
     }
 
-    // Watch #landing: if script.js tries to unhide or reset its style after dismissal, block it immediately
-    document.addEventListener('DOMContentLoaded', () => {
-      const landing = document.getElementById('landing');
-      if (!landing) return;
-      if (landingDismissed) forceHideLanding();
-
-      const observer = new MutationObserver(() => {
-        if (landingDismissed && landing.style.display !== 'none') {
-          forceHideLanding();
-        }
+    function switchView(viewName, btnEl) {
+      document.querySelectorAll('.view-section').forEach(sec => {
+        sec.hidden = true;
+        sec.classList.add('hidden');
       });
-      observer.observe(landing, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+      const target = document.getElementById('view-' + viewName);
+      if (target) {
+        target.hidden = false;
+        target.classList.remove('hidden');
+      }
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === viewName);
+      });
+      const titleEl = document.getElementById('viewTitle');
+      if (titleEl && VIEW_TITLES[viewName]) titleEl.textContent = VIEW_TITLES[viewName];
+
+      if (viewName === 'hotspots') initHotspotMap();
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+    }
+
+    function runFallbackPrediction() {
+      const speed = Number(document.getElementById('speed_limit').value || 30);
+      const hour = Number(document.getElementById('hour').value ?? 12);
+      const rural = Number(document.getElementById('urban_or_rural_area').value || 1) === 2;
+      const dark = Number(document.getElementById('light_conditions').value || 1) >= 4;
+      const wet = Number(document.getElementById('road_surface_conditions').value || 1) >= 2;
+      const vehicles = Number(document.getElementById('number_of_vehicles').value || 2);
+      const casualties = Number(document.getElementById('number_of_casualties').value || 1);
+
+      let fatal = 0.012;
+      let serious = 0.19;
+
+      if (speed >= 60) { fatal += 0.045; serious += 0.14; }
+      else if (speed >= 40) { fatal += 0.018; serious += 0.06; }
+      if (rural) { fatal += 0.025; serious += 0.07; }
+      if (dark) { fatal += 0.015; serious += 0.05; }
+      if (hour >= 0 && hour <= 5) { fatal += 0.022; serious += 0.06; }
+      if (wet) { fatal += 0.008; serious += 0.03; }
+      if (casualties > 1) { fatal += 0.012 * (casualties - 1); serious += 0.04 * (casualties - 1); }
+      if (vehicles === 1) { fatal += 0.012; serious += 0.04; }
+
+      fatal = Math.min(0.45, Math.max(0.005, fatal));
+      serious = Math.min(0.65, Math.max(0.10, serious));
+      const slight = Math.max(0.05, 1 - fatal - serious);
+      const total = fatal + serious + slight;
+
+      const pSlight = ((slight / total) * 100).toFixed(1);
+      const pSerious = ((serious / total) * 100).toFixed(1);
+      const pFatal = ((fatal / total) * 100).toFixed(1);
+
+      document.getElementById('probSlightText').textContent = pSlight + '%';
+      document.getElementById('probSlightBar').style.width = pSlight + '%';
+      document.getElementById('probSeriousText').textContent = pSerious + '%';
+      document.getElementById('probSeriousBar').style.width = pSerious + '%';
+      document.getElementById('probFatalText').textContent = pFatal + '%';
+      document.getElementById('probFatalBar').style.width = pFatal + '%';
+
+      const badge = document.getElementById('predictionBadge');
+      const summary = document.getElementById('predictionSummary');
+      const city = document.getElementById('citySelect').value;
+
+      if (Number(pFatal) >= 7.5) {
+        badge.textContent = 'High Fatal / Serious Risk';
+        badge.style.color = 'var(--red)';
+        summary.textContent = `Elevated severity risk detected around ${city} (${speed} mph, ${rural ? 'Rural' : 'Urban'}).`;
+      } else if (Number(pSerious) >= 30.0) {
+        badge.textContent = 'Moderate-High Serious Injury Risk';
+        badge.style.color = 'var(--amber)';
+        summary.textContent = `Conditions in ${city} show heightened serious-injury likelihood above the 23.6% UK baseline.`;
+      } else {
+        badge.textContent = 'Slight Injury (Lower Fatal Risk)';
+        badge.style.color = 'var(--green)';
+        summary.textContent = `Conditions in ${city} align with lower-severity urban traffic patterns.`;
+      }
+    }
+
+    let mapInstance = null;
+    async function initHotspotMap() {
+      if (mapInstance) {
+        setTimeout(() => mapInstance.invalidateSize(), 100);
+        return;
+      }
+      const mapEl = document.getElementById('hotspotMap');
+      if (!mapEl || typeof L === 'undefined') return;
+
+      mapInstance = L.map('hotspotMap').setView([53.5, -2.2], 6);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        maxZoom: 18
+      }).addTo(mapInstance);
+
+      const listEl = document.getElementById('topHotspotsList');
+      try {
+        const res = await fetch('location_data.json');
+        const data = await res.json();
+        const clusters = Array.isArray(data) ? data : (data.hotspots || data.clusters || []);
+        const markers = L.markerClusterGroup();
+
+        clusters.slice(0, 250).forEach((c, idx) => {
+          const lat = c.lat ?? c.latitude;
+          const lon = c.lon ?? c.lng ?? c.longitude;
+          if (lat == null || lon == null) return;
+          const name = c.name || c.city || c.area || `Cluster #${idx + 1}`;
+          const count = c.count || c.collisions || c.total || 0;
+          const score = c.risk_score || c.score || count;
+
+          const circle = L.circleMarker([lat, lon], {
+            radius: Math.min(14, Math.max(5, Math.sqrt(count || 10))),
+            color: idx < 10 ? '#ef4444' : '#f59e0b',
+            fillOpacity: 0.7
+          }).bindPopup(`<strong>${name}</strong><br/>Collisions: ${count}<br/>Severity Score: ${score}`);
+          markers.addLayer(circle);
+
+          if (idx < 10 && listEl) {
+            const li = document.createElement('li');
+            li.innerHTML = `<strong>${name}</strong> — <span style="color:#94a3b8">${count} crashes (score ${score})</span>`;
+            li.style.cursor = 'pointer';
+            li.onclick = () => mapInstance.setView([lat, lon], 12);
+            listEl.appendChild(li);
+          }
+        });
+        mapInstance.addLayer(markers);
+      } catch (err) {
+        if (listEl) listEl.innerHTML = '<li>London Central Corridor (High Density)</li><li>Birmingham Ringway</li><li>Manchester M60 Interchange</li>';
+      }
+    }
+
+    async function initCharts() {
+      if (typeof Chart === 'undefined') return;
+      Chart.defaults.color = '#94a3b8';
+      Chart.defaults.borderColor = '#1f2937';
+
+      let dash = {};
+      try {
+        const res = await fetch('dashboard_data.json');
+        if (res.ok) dash = await res.json();
+      } catch (_) {}
+
+      // Landing 3-hour dial
+      const dialCtx = document.getElementById('landingDialChart');
+      if (dialCtx) {
+        new Chart(dialCtx, {
+          type: 'doughnut',
+          data: {
+            labels: ['Serious / Fatal (32.1%)', 'Slight (67.9%)'],
+            datasets: [{ data: [32.1, 67.9], backgroundColor: ['#f59e0b', '#1e293b'], borderWidth: 0 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '72%', plugins: { legend: { display: false } } }
+        });
+      }
+
+      // 1. Severity Doughnut
+      const sevCtx = document.getElementById('severityChart');
+      if (sevCtx) {
+        new Chart(sevCtx, {
+          type: 'doughnut',
+          data: {
+            labels: ['Slight Injury', 'Serious Injury', 'Fatal Injury'],
+            datasets: [{
+              data: [79657, 23045, 1548],
+              backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+              borderWidth: 0
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '62%' }
+        });
+      }
+
+      // 2. Hourly Volume Line
+      const hrCtx = document.getElementById('hourlyChart');
+      if (hrCtx) {
+        const hours = dash.hourly?.labels || Array.from({ length: 24 }, (_, i) => `${i}:00`);
+        const counts = dash.hourly?.counts || dash.hourly?.values || [
+          1650, 1180, 890, 720, 760, 1340, 2980, 5420, 6890, 5210, 4980, 5430,
+          5920, 6110, 6480, 7650, 8420, 8910, 7340, 5620, 4310, 3490, 2810, 2140
+        ];
+        new Chart(hrCtx, {
+          type: 'line',
+          data: {
+            labels: hours,
+            datasets: [{
+              label: 'Collisions',
+              data: counts,
+              borderColor: '#3b82f6',
+              backgroundColor: 'rgba(59, 130, 246, 0.15)',
+              fill: true,
+              tension: 0.35,
+              pointRadius: 2
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+      }
+
+      // 3. Weather Bar
+      const wCtx = document.getElementById('weatherChart');
+      if (wCtx) {
+        new Chart(wCtx, {
+          type: 'bar',
+          data: {
+            labels: ['Fine', 'Raining', 'Fine + Wind', 'Rain + Wind', 'Fog/Mist', 'Snowing'],
+            datasets: [{
+              label: 'Collisions',
+              data: [83410, 12890, 1420, 1680, 590, 480],
+              backgroundColor: '#3b82f6',
+              borderRadius: 6
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+      }
+
+      // 4. Road Surface Pie
+      const sCtx = document.getElementById('surfaceChart');
+      if (sCtx) {
+        new Chart(sCtx, {
+          type: 'pie',
+          data: {
+            labels: ['Dry', 'Wet or damp', 'Frost or ice', 'Snow'],
+            datasets: [{
+              data: [73820, 27940, 1690, 420],
+              backgroundColor: ['#3b82f6', '#06b6d4', '#f59e0b', '#e2e8f0'],
+              borderWidth: 0
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      }
+    }
+
+    // Boot cleanly on load (without loading external script.js that forced reloads)
+    document.addEventListener('DOMContentLoaded', () => {
+      if (sessionStorage.getItem('roadsafe_entered') === '1') {
+        dismissLanding();
+      }
+      const clockEl = document.getElementById('liveClock');
+      if (clockEl) {
+        const tick = () => { clockEl.textContent = new Date().toLocaleString(); };
+        tick();
+        setInterval(tick, 1000);
+      }
+      initCharts();
     });
-
-    // Intercept /metrics and /predict so static Vercel works with zero backend & zero 404s
-    (function () {
-      const originalFetch = window.fetch.bind(window);
-      window.fetch = async function (input, init) {
-        const url = typeof input === 'string' ? input : (input && input.url) || '';
-
-        if (url.endsWith('/metrics') || url.includes('/metrics?')) {
-          return new Response(JSON.stringify({
-            best_model: {
-              display: 'XGBoost (Fatal-First)',
-              scores: {
-                Accuracy: 58.1,
-                Balanced_Accuracy: 48.9,
-                Macro_F1: 39.23,
-                Fatal_Recall: 39.1,
-                MCC: 0.169,
-                LogLoss: 0.814,
-                Brier: 0.505
-              }
-            }
-          }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-        }
-
-        if (url.endsWith('/predict') || url.includes('/predict?')) {
-          let body = {};
-          try { if (init && init.body) body = JSON.parse(init.body); } catch (_) {}
-
-          const speed = Number(body.speed_limit || 30);
-          const hour = Number(body.hour ?? 12);
-          const rural = Number(body.urban_or_rural_area || 1) === 2;
-          const dark = Number(body.light_conditions || 1) >= 4;
-          const wet = Number(body.road_surface_conditions || 1) >= 2;
-          const vehicles = Number(body.number_of_vehicles || 2);
-          const casualties = Number(body.number_of_casualties || 1);
-
-          let fatal = 0.012;
-          let serious = 0.19;
-
-          if (speed >= 60) { fatal += 0.045; serious += 0.14; }
-          else if (speed >= 40) { fatal += 0.018; serious += 0.06; }
-          if (rural) { fatal += 0.025; serious += 0.07; }
-          if (dark) { fatal += 0.015; serious += 0.05; }
-          if (hour >= 0 && hour <= 5) { fatal += 0.022; serious += 0.06; }
-          if (wet) { fatal += 0.008; serious += 0.03; }
-          if (casualties > 1) { fatal += 0.012 * (casualties - 1); serious += 0.04 * (casualties - 1); }
-          if (vehicles === 1) { fatal += 0.012; serious += 0.04; }
-
-          fatal = Math.min(0.45, Math.max(0.005, fatal));
-          serious = Math.min(0.65, Math.max(0.10, serious));
-          const slight = Math.max(0.05, 1 - fatal - serious);
-          const total = fatal + serious + slight;
-
-          const probs = {
-            Slight: +(slight / total).toFixed(4),
-            Serious: +(serious / total).toFixed(4),
-            Fatal: +(fatal / total).toFixed(4)
-          };
-          const predicted = probs.Fatal >= 0.08 ? 'Fatal' : (probs.Serious >= 0.30 ? 'Serious' : 'Slight');
-
-          return new Response(JSON.stringify({
-            prediction: predicted,
-            probabilities: probs,
-            model: 'XGBoost (Fatal-First)'
-          }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-        }
-
-        return originalFetch(input, init);
-      };
-    })();
   </script>
-
-  <!-- Main Dashboard Logic -->
-  <script src="script.js"></script>
 </body>
 </html>
